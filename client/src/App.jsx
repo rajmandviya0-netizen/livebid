@@ -30,30 +30,33 @@ function BidBox({ auction, name }) {
   }
 
   return (
-    <div style={{ border: "1px solid gray", margin: 8, padding: 8 }}>
-      <b>{auction.title}</b> - current bid: ₹{auction.currentBid}
-      {auction.highestBidder && <div>Highest bidder: {auction.highestBidder}</div>}
+    <div className={ended ? "card ended" : "card"}>
+      <h3 className="card-title">{auction.title}</h3>
+      <div className="price">₹{auction.currentBid}</div>
+      <div className="bidder">
+        {auction.highestBidder
+          ? "Highest bidder: " + auction.highestBidder
+          : "No bids yet"}
+      </div>
 
       {ended ? (
-        <div style={{ marginTop: 4, color: "gold" }}>
+        <div className="winner">
           {auction.highestBidder
             ? "🏆 Winner: " + auction.highestBidder + " (₹" + auction.currentBid + ")"
             : "Auction ended - no bids"}
         </div>
       ) : (
-        <div style={{ marginTop: 4, color: "lightgreen" }}>
-          Time left: {formatTime(timeLeft)}
-        </div>
+        <div className="timer">⏱ Time left: {formatTime(timeLeft)}</div>
       )}
 
-      <div style={{ marginTop: 8 }}>
+      <div className="bid-row">
         <input
           placeholder="Your bid"
           type="number"
           value={amount}
           disabled={ended}
           onChange={(e) => setAmount(e.target.value)}
-        />{" "}
+        />
         <button onClick={placeBid} disabled={ended}>
           Bid
         </button>
@@ -90,42 +93,57 @@ export default function App() {
   }
 
   return (
-    <div style={{ padding: 20 }}>
-      <h1>LiveBid: {connected ? "Connected" : "Disconnected"}</h1>
+    <div className="app">
+      <div className="header">
+        <h1 className="title">LiveBid</h1>
+        <span className={connected ? "status on" : "status off"}>
+          {connected ? "● Connected" : "● Disconnected"}
+        </span>
+      </div>
 
-      <h2>Your Name</h2>
-      <input
-        placeholder="Enter your name"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-      />
+      <div className="panel">
+        <h2>Your Name</h2>
+        <div className="row">
+          <input
+            placeholder="Enter your name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+      </div>
 
-      <h2>Create Auction</h2>
-      <input
-        placeholder="Item name"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />{" "}
-      <input
-        placeholder="Start price"
-        type="number"
-        value={startPrice}
-        onChange={(e) => setStartPrice(e.target.value)}
-      />{" "}
-      <input
-        placeholder="Minutes"
-        type="number"
-        value={minutes}
-        onChange={(e) => setMinutes(e.target.value)}
-      />{" "}
-      <button onClick={createAuction}>Create</button>
+      <div className="panel">
+        <h2>Create Auction</h2>
+        <div className="row">
+          <input
+            placeholder="Item name"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <input
+            placeholder="Start price"
+            type="number"
+            value={startPrice}
+            onChange={(e) => setStartPrice(e.target.value)}
+          />
+          <input
+            placeholder="Minutes"
+            type="number"
+            value={minutes}
+            onChange={(e) => setMinutes(e.target.value)}
+          />
+          <button onClick={createAuction}>Create</button>
+        </div>
+      </div>
 
-      <h2>Auctions</h2>
-      {error && <p style={{ color: "tomato" }}>{error}</p>}
-      {auctions.length === 0 && <p>No auctions yet.</p>}
-      {auctions.map((a) => (
-        <BidBox key={a.id} auction={a} name={name} />
-      ))}
+      <h2>Live Auctions</h2>
+      {error && <div className="error">{error}</div>}
+      {auctions.length === 0 && <p className="empty">No auctions yet.</p>}
+      <div className="grid">
+        {auctions.map((a) => (
+          <BidBox key={a.id} auction={a} name={name} />
+        ))}
+      </div>
     </div>
   );
 }
