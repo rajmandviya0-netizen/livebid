@@ -10,7 +10,7 @@ function formatTime(ms) {
   return m + ":" + s;
 }
 
-function BidBox({ auction }) {
+function BidBox({ auction, name }) {
   const [amount, setAmount] = useState("");
   const [now, setNow] = useState(Date.now());
 
@@ -25,16 +25,27 @@ function BidBox({ auction }) {
 
   function placeBid() {
     if (!amount) return;
-    socket.emit("bid:place", { auctionId: auction.id, amount });
+    socket.emit("bid:place", { auctionId: auction.id, amount, name });
     setAmount("");
   }
 
   return (
     <div style={{ border: "1px solid gray", margin: 8, padding: 8 }}>
       <b>{auction.title}</b> - current bid: ₹{auction.currentBid}
-      <div style={{ marginTop: 4, color: ended ? "tomato" : "lightgreen" }}>
-        {ended ? "Auction ended" : "Time left: " + formatTime(timeLeft)}
-      </div>
+      {auction.highestBidder && <div>Highest bidder: {auction.highestBidder}</div>}
+
+      {ended ? (
+        <div style={{ marginTop: 4, color: "gold" }}>
+          {auction.highestBidder
+            ? "🏆 Winner: " + auction.highestBidder + " (₹" + auction.currentBid + ")"
+            : "Auction ended - no bids"}
+        </div>
+      ) : (
+        <div style={{ marginTop: 4, color: "lightgreen" }}>
+          Time left: {formatTime(timeLeft)}
+        </div>
+      )}
+
       <div style={{ marginTop: 8 }}>
         <input
           placeholder="Your bid"
@@ -55,6 +66,7 @@ export default function App() {
   const [connected, setConnected] = useState(false);
   const [auctions, setAuctions] = useState([]);
   const [error, setError] = useState("");
+  const [name, setName] = useState("");
   const [title, setTitle] = useState("");
   const [startPrice, setStartPrice] = useState("");
   const [minutes, setMinutes] = useState("");
@@ -81,6 +93,13 @@ export default function App() {
     <div style={{ padding: 20 }}>
       <h1>LiveBid: {connected ? "Connected" : "Disconnected"}</h1>
 
+      <h2>Your Name</h2>
+      <input
+        placeholder="Enter your name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+
       <h2>Create Auction</h2>
       <input
         placeholder="Item name"
@@ -105,7 +124,7 @@ export default function App() {
       {error && <p style={{ color: "tomato" }}>{error}</p>}
       {auctions.length === 0 && <p>No auctions yet.</p>}
       {auctions.map((a) => (
-        <BidBox key={a.id} auction={a} />
+        <BidBox key={a.id} auction={a} name={name} />
       ))}
     </div>
   );

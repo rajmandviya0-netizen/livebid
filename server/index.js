@@ -27,6 +27,7 @@ io.on("connection", (socket) => {
       title: data.title,
       startPrice: Number(data.startPrice),
       currentBid: Number(data.startPrice),
+      highestBidder: null,
       endsAt: Date.now() + Number(data.minutes) * 60 * 1000,
     };
     auctions.push(auction);
@@ -35,7 +36,7 @@ io.on("connection", (socket) => {
   });
 
   // place bid
-  socket.on("bid:place", ({ auctionId, amount }) => {
+  socket.on("bid:place", ({ auctionId, amount, name }) => {
     const auction = auctions.find((a) => a.id === auctionId);
     const bid = Number(amount);
 
@@ -50,8 +51,9 @@ io.on("connection", (socket) => {
     }
 
     auction.currentBid = bid;
+    auction.highestBidder = (name || "").trim() || "Anonymous";
     io.emit("auctions:list", auctions); // tell everyone
-    console.log("New bid on", auction.title, ":", bid);
+    console.log("New bid on", auction.title, ":", bid, "by", auction.highestBidder);
   });
 
   socket.on("disconnect", () => console.log("User left:", socket.id));
