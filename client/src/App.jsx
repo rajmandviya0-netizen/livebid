@@ -3,8 +3,25 @@ import { io } from "socket.io-client";
 
 const socket = io("http://localhost:4000");
 
+function formatTime(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = String(Math.floor(total / 60)).padStart(2, "0");
+  const s = String(total % 60).padStart(2, "0");
+  return m + ":" + s;
+}
+
 function BidBox({ auction }) {
   const [amount, setAmount] = useState("");
+  const [now, setNow] = useState(Date.now());
+
+  // tick every second for the countdown
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const timeLeft = auction.endsAt - now;
+  const ended = timeLeft <= 0;
 
   function placeBid() {
     if (!amount) return;
@@ -15,14 +32,20 @@ function BidBox({ auction }) {
   return (
     <div style={{ border: "1px solid gray", margin: 8, padding: 8 }}>
       <b>{auction.title}</b> - current bid: ₹{auction.currentBid}
+      <div style={{ marginTop: 4, color: ended ? "tomato" : "lightgreen" }}>
+        {ended ? "Auction ended" : "Time left: " + formatTime(timeLeft)}
+      </div>
       <div style={{ marginTop: 8 }}>
         <input
           placeholder="Your bid"
           type="number"
           value={amount}
+          disabled={ended}
           onChange={(e) => setAmount(e.target.value)}
         />{" "}
-        <button onClick={placeBid}>Bid</button>
+        <button onClick={placeBid} disabled={ended}>
+          Bid
+        </button>
       </div>
     </div>
   );
