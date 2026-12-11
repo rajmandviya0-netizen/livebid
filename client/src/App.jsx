@@ -3,9 +3,35 @@ import { io } from "socket.io-client";
 
 const socket = io("http://localhost:4000");
 
+function BidBox({ auction }) {
+  const [amount, setAmount] = useState("");
+
+  function placeBid() {
+    if (!amount) return;
+    socket.emit("bid:place", { auctionId: auction.id, amount });
+    setAmount("");
+  }
+
+  return (
+    <div style={{ border: "1px solid gray", margin: 8, padding: 8 }}>
+      <b>{auction.title}</b> - current bid: ₹{auction.currentBid}
+      <div style={{ marginTop: 8 }}>
+        <input
+          placeholder="Your bid"
+          type="number"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+        />{" "}
+        <button onClick={placeBid}>Bid</button>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [connected, setConnected] = useState(false);
   const [auctions, setAuctions] = useState([]);
+  const [error, setError] = useState("");
   const [title, setTitle] = useState("");
   const [startPrice, setStartPrice] = useState("");
   const [minutes, setMinutes] = useState("");
@@ -13,7 +39,11 @@ export default function App() {
   useEffect(() => {
     socket.on("connect", () => setConnected(true));
     socket.on("disconnect", () => setConnected(false));
-    socket.on("auctions:list", (list) => setAuctions(list));
+    socket.on("auctions:list", (list) => {
+      setAuctions(list);
+      setError("");
+    });
+    socket.on("bid:error", (msg) => setError(msg));
   }, []);
 
   function createAuction() {
@@ -49,11 +79,10 @@ export default function App() {
       <button onClick={createAuction}>Create</button>
 
       <h2>Auctions</h2>
+      {error && <p style={{ color: "tomato" }}>{error}</p>}
       {auctions.length === 0 && <p>No auctions yet.</p>}
       {auctions.map((a) => (
-        <div key={a.id} style={{ border: "1px solid gray", margin: 8, padding: 8 }}>
-          <b>{a.title}</b> - current bid: ₹{a.currentBid}
-        </div>
+        <BidBox key={a.id} auction={a} />
       ))}
     </div>
   );
